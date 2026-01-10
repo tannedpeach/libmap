@@ -3,7 +3,7 @@
 ###############################################################################
 
 CC       := gcc
-CFLAGS   := -Wall -Wextra -Iinclude
+CFLAGS   := -Wall -Wextra -Werror -Iinclude
 AR       := ar
 ARFLAGS  := rcs
 

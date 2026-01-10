@@ -3,6 +3,7 @@
 #include <map_internal.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #define NUM_INITIAL_BUCKETS 10
 
@@ -24,6 +25,10 @@ typedef struct {
   void (*usr_free_key)(void *key);
   void (*usr_free_value)(void *value);
 } map_t;
+
+// max load: maximum avg number of elements per bucket
+// min load: maximum avg number of elements per bucket
+// grow factor: (number of entries) / (number of buckets)
 
 typedef struct {
   int32_t current_bucket;         // Which bucket index we're on.
@@ -49,7 +54,7 @@ void map_log_error(map_error_t err, const char *message);
 
 // Create a new map instance, registering all the user functions and
 // setting default values for factors.
-map_error_t map_create(map_t **map, void *(*usr_key_clone)(void *key),
+map_error_t map_create(map_t **p_map_handle, void *(*usr_key_clone)(void *key),
                        void *(*usr_value_clone)(void *value),
                        uint64_t (*usr_hash)(void *key),
                        char *(*usr_print)(void *key, void *data),
@@ -59,12 +64,9 @@ map_error_t map_create(map_t **map, void *(*usr_key_clone)(void *key),
 
 // Allow the user to configure factors. Ensure that the factors make sense,
 // ex. the grow factor must be >1.
-map_error_t map_configure(float max_load_factor, float min_load_factor,
-                          float grow_factor);
-
-// Destroy the map, making sure you set the user's map pointer to NULL to
-// avoid a dangling pointer.
-map_error_t map_destroy(map_t **map);
+map_error_t map_configure(map_t *map, float max_load_factor,
+                          float min_load_factor, float grow_factor,
+                          float shrink_factor);
 
 // Insert a (key, value) pair into the map.
 // Hash the key, find the right bucket, insert the key, value pair.
@@ -78,6 +80,10 @@ map_error_t map_get(const map_t *map, void *key, void **out_value);
 // Remove a (key, value) pair from the map.
 // Check load factor and resize if necessary.
 map_error_t map_remove(map_t *map, void *key);
+
+// Destroy the map, making sure you set the user's map pointer to NULL to
+// avoid a dangling pointer.
+map_error_t map_destroy(map_t **p_map_handle);
 
 //--------
 // Map iterators.
