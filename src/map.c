@@ -1,30 +1,6 @@
 #include <map.h>
 #include <map_internal.h>
 
-// Example functions to show file structure and error handling.
-map_error_t say_hello(void) {
-  printf("Hello world!\n");
-  return MAP_OK;
-}
-
-// Since we're using the return value of the function for errors,
-// the actual return value (sum) is passed by reference.
-map_error_t sum_till(int n, int *sum) {
-  map_error_t err = MAP_OK;
-  if (n < 0) {
-    err = MAP_ERR_INVALID_ARG;
-    map_log_error(err, "value of n below zero");
-    return err;
-  }
-
-  *sum = 0;
-  for (int i = 0; i <= n; ++i) {
-    *sum += i;
-  }
-
-  return err;
-}
-
 void map_log_error(map_error_t err, const char *message) {
   fprintf(stderr, "[libmap ERROR] %s: %s\n", __map_error_str(err), message);
 }
@@ -98,6 +74,60 @@ map_error_t map_create(map_t **p_map_handle, void *(*usr_key_clone)(void *key),
   map->usr_free_value = usr_free_value;
 
   *p_map_handle = map;
+
+  return MAP_OK;
+}
+
+map_error_t map_insert(map_t *map, void *key, void *value) {
+  if (map == NULL || key == NULL || value == NULL) {
+    return MAP_ERR_INVALID_ARG;
+  }
+
+  uint64_t hash_val = map->usr_hash(key);
+  size_t index = hash_val % map->num_buckets;
+
+  map_element_t *met = malloc(sizeof(map_element_t));
+  if (met == NULL) {
+    return MAP_ERR_NO_MEM;
+  }
+
+  met->_key = map->usr_key_clone(key);
+  met->_value = map->usr_value_clone(value);
+  met->_next = NULL;
+
+  map->num_entries++;
+
+  if (map->buckets[index] == NULL) {
+    map->buckets[index] = met;
+    return MAP_OK;
+  }
+
+  map_element_t *curr = map->buckets[index];
+  while (curr != NULL) {
+    if (map->usr_compare(curr->_key, met->_key)) {
+      map->usr_free_value(curr->_value);
+      curr->_value = met->_value;
+      free(met->_key);
+      free(met);
+      return MAP_OK;
+    }
+    curr = curr->_next;
+  }
+  curr->_next = met;
+
+  return MAP_OK;
+}
+
+map_error_t map_print(const map_t *map) {
+  if (map == NULL) {
+    return MAP_ERR_INVALID_ARG;
+  }
+
+  for (int i = 0; i < map->num_buckets; i++) {
+    for (map_element_t *j = map->buckets[i]; j != NULL; j = j->_next) {
+      printf("%s\n", map->usr_print(j->_key, j->_value));
+    }
+  }
 
   return MAP_OK;
 }

@@ -45,10 +45,6 @@ enum map_error_t {
   MAP_ERR_UNKNOWN // Catch-all for other errors
 };
 
-// Example functions to show file structure, can remove these later.
-map_error_t say_hello(void);
-map_error_t sum_till(int n, int *sum);
-
 // Error reporting function.
 void map_log_error(map_error_t err, const char *message);
 
