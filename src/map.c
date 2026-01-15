@@ -42,7 +42,6 @@ map_error_t map_create(map_t **p_map_handle, void *(*usr_key_clone)(void *key),
                        int32_t (*usr_compare)(void *key1, void *key2),
                        void (*usr_free_key)(void *key),
                        void (*usr_free_value)(void *value)) {
-
   // Allocate memory for map, and check for error in allocation.
   map_t *map = malloc(sizeof(map_t));
   if (map == NULL) {
@@ -95,10 +94,9 @@ map_error_t map_insert(map_t *map, void *key, void *value) {
   met->_value = map->usr_value_clone(value);
   met->_next = NULL;
 
-  map->num_entries++;
-
   if (map->buckets[index] == NULL) {
     map->buckets[index] = met;
+    map->num_entries++;
     return MAP_OK;
   }
 
@@ -116,6 +114,7 @@ map_error_t map_insert(map_t *map, void *key, void *value) {
     curr = curr->_next;
   }
   prev->_next = met;
+  map->num_entries++;
 
   if ((map->num_entries / map->num_buckets) > map->max_load_factor) {
     return __map_resize(map);
@@ -130,9 +129,8 @@ map_error_t map_print(const map_t *map) {
   }
 
   for (int i = 0; i < map->num_buckets; i++) {
-    // TODO: add a printf here to show what's in each bucket.
     for (map_element_t *j = map->buckets[i]; j != NULL; j = j->_next) {
-      printf("%s\n", map->usr_print(j->_key, j->_value));
+      printf("%s in bucket %d\n", map->usr_print(j->_key, j->_value), i);
     }
   }
 

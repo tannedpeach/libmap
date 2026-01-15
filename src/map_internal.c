@@ -41,24 +41,15 @@ map_error_t __map_resize(map_t *map) {
   }
 
   map_element_t *curr = NULL;
-  map_element_t *temp = NULL;
   map_element_t *old_next = NULL;
   for (int i = 0; i < old_num_buckets; i++) {
-    printf("here");
     curr = map->buckets[i];
     while (curr) {
-      
-      int index = map->usr_hash(curr->_key) % map->num_buckets;
-
-      if (buckets_resized[index] == NULL) {
-        buckets_resized[index] = curr;
-        buckets_resized[index]->_next = NULL;
-      } else {
-        temp = buckets_resized[index];
-        buckets_resized[index] = curr;
-        buckets_resized[index]->_next = temp;
-      }
-      curr = curr->_next;
+      old_next = curr->_next;
+      size_t index = map->usr_hash(curr->_key) % map->num_buckets;
+      curr->_next = buckets_resized[index];
+      buckets_resized[index] = curr;
+      curr = old_next;
     }
   }
 

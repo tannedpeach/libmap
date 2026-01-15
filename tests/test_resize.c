@@ -61,7 +61,7 @@ int main(void) {
     return -1;
   }
 
-  for (int i = 0; i < 30; i++) {
+  for (int i = 0; i < 200; i++) {
     int *key = malloc(sizeof(int));
     if (!key) {
       return -1;
@@ -75,6 +75,8 @@ int main(void) {
   }
 
   map_print(map);
+  printf("num_entries = %d\nnum_buckets = %d\n", map->num_entries,
+         map->num_buckets);
 
   //   char *out_value = NULL;
   //   if (map_get(map, &key2, (void *)&out_value) != MAP_OK) {

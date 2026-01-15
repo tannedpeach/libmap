@@ -2,8 +2,8 @@
 # Configuration
 ###############################################################################
 
-CC       := gcc
-CFLAGS   := -Wall -Wextra -Werror -Iinclude
+CC       := clang
+CFLAGS   := -g -Wall -Wextra -Werror -Iinclude
 AR       := ar
 ARFLAGS  := rcs
 
