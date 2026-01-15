@@ -10,4 +10,8 @@ typedef struct map_element {
   struct map_element *_next;
 } map_element_t;
 
+typedef struct map_t map_t;
+
 const char* __map_error_str(map_error_t err);
+
+map_error_t __map_resize(map_t *map);

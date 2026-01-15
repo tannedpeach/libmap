@@ -103,7 +103,9 @@ map_error_t map_insert(map_t *map, void *key, void *value) {
   }
 
   map_element_t *curr = map->buckets[index];
+  map_element_t *prev = NULL;
   while (curr != NULL) {
+    prev = curr;
     if (map->usr_compare(curr->_key, met->_key)) {
       map->usr_free_value(curr->_value);
       curr->_value = met->_value;
@@ -113,7 +115,11 @@ map_error_t map_insert(map_t *map, void *key, void *value) {
     }
     curr = curr->_next;
   }
-  curr->_next = met;
+  prev->_next = met;
+
+  if ((map->num_entries / map->num_buckets) > map->max_load_factor) {
+    return __map_resize(map);
+  }
 
   return MAP_OK;
 }
@@ -124,10 +130,68 @@ map_error_t map_print(const map_t *map) {
   }
 
   for (int i = 0; i < map->num_buckets; i++) {
+    // TODO: add a printf here to show what's in each bucket.
     for (map_element_t *j = map->buckets[i]; j != NULL; j = j->_next) {
       printf("%s\n", map->usr_print(j->_key, j->_value));
     }
   }
 
   return MAP_OK;
+}
+
+map_error_t map_get(const map_t *map, void *key, void **out_value) {
+  if (map == NULL || key == NULL || out_value == NULL) {
+    return MAP_ERR_INVALID_ARG;
+  }
+
+  uint64_t hash = map->usr_hash(key);
+  size_t index = hash % map->num_buckets;
+
+  map_element_t *curr = map->buckets[index];
+  while (curr) {
+    if (map->usr_compare(key, curr->_key)) {
+      *out_value = curr->_value;
+      return MAP_OK;
+    }
+    curr = curr->_next;
+  }
+
+  return MAP_ERR_NOT_FOUND;
+}
+
+map_error_t map_remove(map_t *map, void *key) {
+  if (map == NULL || key == NULL) {
+    return MAP_ERR_INVALID_ARG;
+  }
+
+  uint64_t hash = map->usr_hash(key);
+  size_t index = hash % map->num_buckets;
+
+  map_element_t *curr = map->buckets[index];
+  map_element_t *temp = curr;
+
+  // If first element of linked list contains key to remove
+  if (map->usr_compare(key, curr->_key)) {
+    map->buckets[index] = curr->_next;
+    map->usr_free_key(curr->_key);
+    map->usr_free_value(curr->_value);
+    free(curr);
+    map->num_entries--;
+    return MAP_OK;
+  }
+
+  while (curr) {
+    temp = curr;
+    curr = curr->_next;
+    if (map->usr_compare(key, curr->_key)) {
+      temp->_next = curr->_next;
+      map->usr_free_key(curr->_key);
+      map->usr_free_value(curr->_value);
+      free(curr);
+      map->num_entries--;
+      return MAP_OK;
+    }
+  }
+
+  return MAP_ERR_NOT_FOUND;
 }

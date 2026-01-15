@@ -7,7 +7,7 @@
 
 #define NUM_INITIAL_BUCKETS 10
 
-typedef struct {
+typedef struct map_t {
   map_element_t **buckets;
   int32_t num_buckets;
   int32_t num_entries;
