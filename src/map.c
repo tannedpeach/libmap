@@ -62,7 +62,7 @@ map_error_t map_create(map_t **p_map_handle, void *(*usr_key_clone)(void *key),
   map->num_entries = 0;
   map->max_load_factor = 2.0f;
   map->min_load_factor = 0.5f;
-  map->grow_factor = 2.0f;
+  map->grow_factor = 2.5f;
   map->shrink_factor = 0.5f;
   map->usr_key_clone = usr_key_clone;
   map->usr_value_clone = usr_value_clone;
@@ -97,6 +97,9 @@ map_error_t map_insert(map_t *map, void *key, void *value) {
   if (map->buckets[index] == NULL) {
     map->buckets[index] = met;
     map->num_entries++;
+    if ((map->num_entries / map->num_buckets) > map->max_load_factor) {
+      __map_resize(map, map->grow_factor);
+    }
     return MAP_OK;
   }
 
@@ -117,7 +120,7 @@ map_error_t map_insert(map_t *map, void *key, void *value) {
   map->num_entries++;
 
   if ((map->num_entries / map->num_buckets) > map->max_load_factor) {
-    return __map_resize(map);
+    __map_resize(map, map->grow_factor);
   }
 
   return MAP_OK;
@@ -175,6 +178,9 @@ map_error_t map_remove(map_t *map, void *key) {
     map->usr_free_value(curr->_value);
     free(curr);
     map->num_entries--;
+    if ((map->num_entries / map->num_buckets) < map->min_load_factor) {
+      __map_resize(map, map->shrink_factor);
+    }
     return MAP_OK;
   }
 
@@ -187,9 +193,34 @@ map_error_t map_remove(map_t *map, void *key) {
       map->usr_free_value(curr->_value);
       free(curr);
       map->num_entries--;
+      if ((map->num_entries / map->num_buckets) < map->min_load_factor) {
+        __map_resize(map, map->shrink_factor);
+      }
       return MAP_OK;
     }
   }
 
   return MAP_ERR_NOT_FOUND;
+}
+
+
+map_error_t map_destroy(map_t **p_map_handle) {
+  map_t *map = *p_map_handle;
+  for (int i = 0; i < map->num_buckets; i++) {
+    if (map->buckets[i] != NULL) {
+      map_element_t *curr = map->buckets[i];
+      map_element_t *next = curr;
+      while (next) {
+        map_element_t *next = curr->_next;
+        map->usr_free_key(curr->_key);
+        map->usr_free_value(curr->_value);
+        free(curr->_next);
+      }
+      free (curr);
+    }
+    free(map->buckets[i]);
+  }
+
+  free(map);
+  p_map_handle = NULL;
 }

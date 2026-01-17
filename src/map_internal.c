@@ -22,13 +22,13 @@ const char *__map_error_str(map_error_t err) {
   }
 }
 
-map_error_t __map_resize(map_t *map) {
+map_error_t __map_resize(map_t *map, float resize_factor) {
   if (map == NULL) {
     return MAP_ERR_INVALID_ARG;
   }
 
   int old_num_buckets = map->num_buckets;
-  map->num_buckets = (int32_t)(map->num_buckets * map->grow_factor);
+  map->num_buckets = (int32_t)(old_num_buckets * resize_factor);
 
   map_element_t **buckets_resized =
       malloc(sizeof(map_element_t *) * map->num_buckets);
