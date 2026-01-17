@@ -205,22 +205,28 @@ map_error_t map_remove(map_t *map, void *key) {
 
 
 map_error_t map_destroy(map_t **p_map_handle) {
+  if (p_map_handle == NULL || *p_map_handle == NULL) {
+    return MAP_ERR_INVALID_ARG;
+  }
+
   map_t *map = *p_map_handle;
   for (int i = 0; i < map->num_buckets; i++) {
-    if (map->buckets[i] != NULL) {
-      map_element_t *curr = map->buckets[i];
-      map_element_t *next = curr;
-      while (next) {
+    map_element_t *curr = map->buckets[i];
+    if (curr != NULL) {
+      while (curr) {
         map_element_t *next = curr->_next;
         map->usr_free_key(curr->_key);
         map->usr_free_value(curr->_value);
-        free(curr->_next);
+        free(curr);
+        curr = next;
       }
-      free (curr);
     }
-    free(map->buckets[i]);
   }
 
+  free(map->buckets);
+
+  *p_map_handle = NULL;
   free(map);
-  p_map_handle = NULL;
+
+  return MAP_OK;
 }
